@@ -65,7 +65,7 @@ window.CS = window.CS || {};
     const img = slide.image_url || '';
     const hasPhoto = Boolean(img) && slide.bg_mode !== 'solid';
     const isFullPhoto = hasPhoto && slide.bg_mode === 'photo_full';
-    const hasPhotoBlock = hasPhoto && !isFullPhoto && preset !== 'TRAVEL_EDITORIAL';
+    const hasPhotoBlock = hasPhoto && preset !== 'TRAVEL_EDITORIAL';   /* TRAVEL 만 사진 전체 배경(=Full bleed) */
     const typo = bodyTypography(slide.body, hasPhotoBlock);
     const bodyPx = Math.min(slide.body_size || 14, typo.size);
     const dragStyle = 'transform: translate(' + (slide.pos_x || 0) + 'px, ' + (slide.pos_y || 0) + 'px); text-align: ' + (d.text_align || 'left') + ';';
