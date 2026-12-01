@@ -65,11 +65,11 @@ window.CS = window.CS || {};
     if (!slide.design) {
       const colors = autoTextColors(brand, slide);
       slide.design = {
-        badge_style: 'plain',
-        show_page_num: true,
+        badge_style: 'hidden',
+        show_page_num: false,
         show_accent_bar: true,
         show_footer: true,
-        footer_right_text: '밀어서 계속 보기 →',
+        footer_right_text: '',
         title_font: "'Pretendard', sans-serif",
         body_font: "'Pretendard', sans-serif",
         title_color: colors.title,
@@ -145,9 +145,9 @@ window.CS = window.CS || {};
         image_url: s.img, bg_mode: s.bg_mode, overlay_opacity: 0.72, title_size: 31, body_size: 14,
       }),
       baseSlide({
-        page: 2, badge: 'POINT 01',
-        title: '오른쪽 편집기에서 모든 요소를 자유롭게 수정하세요',
-        body: '배지 배경 제거, 페이지 번호 숨김, 글꼴·색상·정렬 변경 후 상단 [현재 디자인 전체 장에 일괄 적용]을 누르면 끝납니다.',
+        page: 2, badge: '',
+        title: '카드를 보면서 사진과 글을 바로 바꿀 수 있어요',
+        body: '카드 아래 사진을 누르면 이 장의 배경 사진이 바뀌고, 제목·본문은 그 자리에서 고칠 수 있습니다.',
         highlight_stat: 'CUSTOM STUDIO',
         image_url: s.img, bg_mode: s.img ? 'photo_split' : 'solid', overlay_opacity: 0.65,
         title_size: 25, body_size: 14,
@@ -168,7 +168,7 @@ window.CS = window.CS || {};
 
     const slides = [baseSlide({
       page: 1,
-      badge: brand.name,
+      badge: '',
       title: coverTitle || brand.name,
       body: coverBody,
       highlight_stat: brand.eng_name || brand.category,
@@ -189,7 +189,7 @@ window.CS = window.CS || {};
       const imgUrl = images.length ? images[(i + 1) % images.length] : '';
       slides.push(baseSlide({
         page: i + 2,
-        badge: 'POINT 0' + (i + 1),
+        badge: '',
         title: makeCleanHeadline(sent),
         body: sent,
         highlight_stat: statMatch ? statMatch[1] : 'POINT 0' + (i + 1),
@@ -203,7 +203,7 @@ window.CS = window.CS || {};
 
     slides.push(baseSlide({
       page: count,
-      badge: 'SUMMARY',
+      badge: '',
       title: brand.name + ' 핵심 요약',
       body: '저장해 두고 필요할 때 언제든 다시 꺼내보세요. 자세한 내용은 원문에서 확인할 수 있습니다.',
       highlight_stat: brand.watermark_text || brand.eng_name,

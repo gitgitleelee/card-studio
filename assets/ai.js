@@ -136,7 +136,7 @@ window.CS = window.CS || {};
           const isCover = i === 0;
           return Engine.baseSlide({
             page: i + 1,
-            badge: item.badge || (isCover ? brand.name : 'POINT 0' + i),
+            badge: '',
             title: item.title || Engine.makeCleanHeadline(scraped.title || ''),
             body: item.body || '',
             highlight_stat: item.highlight_stat || '',

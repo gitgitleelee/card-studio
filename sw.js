@@ -1,5 +1,5 @@
-/* 카드스튜디오 서비스 워커 — 네트워크 우선, 실패 시 캐시 (앱 셸만) */
-const CACHE = 'cardstudio-v1';
+/* 카드스튜디오 서비스 워커 — 네트워크 우선(캐시 무시), 실패 시 캐시 (앱 셸만) */
+const CACHE = 'cardstudio-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -38,12 +38,13 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return; // 외부 CDN·API 는 그대로 통과
 
   event.respondWith(
-    fetch(req)
+    // cache:'no-store' 로 HTTP 캐시까지 건너뛰고 항상 최신 파일을 받아온다 (배포 직후 즉시 반영)
+    fetch(req, { cache: 'no-store' })
       .then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         return res;
       })
-      .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+      .catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html')))
   );
 });

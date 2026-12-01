@@ -55,19 +55,14 @@
 <!-- ================= 화면 1: 스튜디오 ================= -->
 <div id="view-studio" class="view">
 
-  <!-- 좌: 브랜드 / 소스 / 사진 -->
+  <!-- 좌: 블로그 링크 / 브랜드 / 내 사진 -->
   <aside id="panel-source" class="panel panel-left">
-    <section>
-      <label class="lbl" for="studio-brand-select">1 · 운영 브랜드</label>
-      <select id="studio-brand-select"></select>
-      <div class="brand-chip" id="brand-chip"></div>
-    </section>
-
-    <section class="card">
+    <section class="card start-card">
       <div class="card-head">
-        <span class="lbl-strong">2 · 콘텐츠 소스</span>
+        <span class="lbl-strong">블로그 링크만 넣으면 끝</span>
         <span id="engine-badge" class="badge-mut">대기 중</span>
       </div>
+      <p class="start-lead">네이버 블로그 주소를 넣으면 <b>본문과 사진</b>을 그대로 가져와 카드뉴스를 자동으로 만듭니다.</p>
 
       <div class="seg" id="src-mode">
         <button data-src="url" class="on">블로그 URL</button>
@@ -87,17 +82,23 @@
       <div class="row">
         <input id="slide-count-input" type="number" min="5" max="10" value="7" style="width:64px;text-align:center" />
         <span class="unit">장</span>
-        <button id="btn-generate" class="btn primary grow">추출 및 자동 제작</button>
+        <button id="btn-generate" class="btn primary grow">카드뉴스 만들기</button>
       </div>
 
-      <button id="btn-sample" class="btn ghost w100 tiny">샘플 원문으로 엔진 테스트 (7장)</button>
+      <button id="btn-sample" class="btn ghost w100 tiny">샘플로 먼저 써보기 (7장)</button>
       <p class="hint" id="src-hint">URL 추출이 막히면 [원문 붙여넣기] 탭에 본문을 넣으면 바로 만들 수 있습니다.</p>
+    </section>
+
+    <section>
+      <label class="lbl" for="studio-brand-select">운영 브랜드 (디자인 · 문체)</label>
+      <select id="studio-brand-select"></select>
+      <div class="brand-chip" id="brand-chip"></div>
     </section>
 
     <section class="card grow">
       <div class="card-head">
-        <span class="lbl-strong">3 · 배경 사진</span>
-        <label class="btn tiny">+ 내 사진
+        <span class="lbl-strong">내 사진</span>
+        <label class="btn tiny">+ 사진 추가
           <input id="file-pool" type="file" accept="image/*" multiple hidden />
         </label>
       </div>
@@ -107,6 +108,12 @@
 
   <!-- 중앙: 캔버스 -->
   <main id="panel-canvas" class="panel panel-main">
+    <div class="quickbar">
+      <input id="quick-url-input" type="url" inputmode="url" autocomplete="off"
+        placeholder="블로그 주소를 붙여넣고 [생성]" />
+      <button id="btn-quick-generate" class="btn primary">생성</button>
+    </div>
+
     <div class="canvas-toolbar">
       <select id="live-preset-switch" class="sel-preset"></select>
       <button id="btn-apply-all" class="btn tiny" title="현재 장의 글꼴·색·표시 설정을 모든 장에 적용">일괄 적용</button>
@@ -129,6 +136,22 @@
       <p class="canvas-tip">카드 안의 텍스트 블록을 끌어서 위치를 옮길 수 있어요.</p>
     </div>
 
+    <div class="quickedit" id="quick-edit">
+      <div class="qe-tabs">
+        <button class="qe-tab on" data-qe="photo">📷 배경 사진 바꾸기</button>
+        <button class="qe-tab" data-qe="text">✏️ 글 고치기</button>
+        <span class="grow"></span>
+        <span class="qe-page" id="qe-page">01</span>
+      </div>
+      <div class="qe-pane" id="qe-pane-photo">
+        <div class="qe-photos" id="qe-photos"></div>
+      </div>
+      <div class="qe-pane hidden" id="qe-pane-text">
+        <input id="qe-title" type="text" placeholder="제목" />
+        <textarea id="qe-body" rows="2" placeholder="본문"></textarea>
+      </div>
+    </div>
+
     <div class="strip" id="slide-strip"></div>
   </main>
 
@@ -140,32 +163,17 @@
     </div>
 
     <details class="acc" open>
-      <summary>화면 요소 · 배지 스타일</summary>
+      <summary>화면 요소</summary>
       <div class="acc-body">
-        <div class="field">
-          <label>상단 좌측 배지</label>
-          <div class="btnrow">
-            <button class="sel-btn" id="btn-badge-pill" data-badge="pill">배경박스</button>
-            <button class="sel-btn" id="btn-badge-plain" data-badge="plain">배경없음</button>
-            <button class="sel-btn" id="btn-badge-hidden" data-badge="hidden">숨김</button>
-          </div>
-        </div>
-        <div class="row" style="justify-content:space-between">
-          <span style="font-size:11px;color:var(--mut)">상단 우측 페이지 번호</span>
-          <button class="tog" id="btn-toggle-page" data-toggle="show_page_num">표시 중</button>
-        </div>
         <div class="row" style="justify-content:space-between">
           <span style="font-size:11px;color:var(--mut)">제목 위 포인트 선</span>
           <button class="tog" id="btn-toggle-bar" data-toggle="show_accent_bar">표시 중</button>
         </div>
         <div class="row" style="justify-content:space-between">
-          <span style="font-size:11px;color:var(--mut)">하단 계정 · 안내 문구</span>
+          <span style="font-size:11px;color:var(--mut)">하단 워터마크</span>
           <button class="tog" id="btn-toggle-footer" data-toggle="show_footer">표시 중</button>
         </div>
-        <div class="field">
-          <label>하단 우측 문구</label>
-          <input id="ed-footer-right" type="text" placeholder="밀어서 계속 보기 →" />
-        </div>
+        <p class="hint" style="margin:0">브랜드 배지·페이지 번호·안내 문구는 카드에서 모두 제거되었습니다.</p>
       </div>
     </details>
 
@@ -232,15 +240,9 @@
     <details class="acc" open>
       <summary>문구 · 글자 크기</summary>
       <div class="acc-body">
-        <div class="grid2">
-          <div class="field">
-            <label>상단 좌측 문구</label>
-            <input id="ed-badge" type="text" />
-          </div>
-          <div class="field">
-            <label>강조 수치 (경제·연예)</label>
-            <input id="ed-stat" type="text" />
-          </div>
+        <div class="field">
+          <label>강조 수치 (경제·연예)</label>
+          <input id="ed-stat" type="text" />
         </div>
         <div class="field">
           <label>메인 제목 (엔터로 줄바꿈)</label>

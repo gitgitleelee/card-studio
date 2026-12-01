@@ -249,7 +249,7 @@ window.CS = window.CS || {};
 
     return tryNext(null)
       .then(parsed => {
-        const limit = Math.min(12, (opts && opts.maxImages) || 8);
+        const limit = Math.min(14, (opts && opts.maxImages) || 12);
         const candidates = parsed.images.slice(0, limit);
         status('사진 ' + candidates.length + '장 확인 중…');
         const converted = [];

@@ -135,14 +135,35 @@
   /* ------------------------------------------------------------------
      렌더
      ------------------------------------------------------------------ */
+  function emptyStateHTML() {
+    return ''
+      + '<div class="empty-canvas">'
+      + '<div class="ec-ico">🔗</div>'
+      + '<h3>블로그 링크를 넣으면<br/>카드뉴스가 자동으로 만들어집니다</h3>'
+      + '<p>위 칸에 네이버 블로그 주소를 붙여넣고 <b>[생성]</b>을 누르세요.<br/>본문을 장마다 나누고, 포스팅 사진을 배경으로 자동 배정합니다.</p>'
+      + '<div class="ec-acts">'
+      + '<button class="btn primary" data-empty-action="url">블로그 링크 넣기</button>'
+      + '<button class="btn ghost tiny" data-empty-action="sample">샘플로 먼저 보기</button>'
+      + '</div></div>';
+  }
+
   function render() {
     const brand = activeBrand();
-    if (!brand || !S.slides.length) return;
-    S.idx = clamp(S.idx, 0, S.slides.length - 1);
+    if (!brand) return;
     const mount = $('canvas-mount');
+    document.body.classList.toggle('no-slides', !S.slides.length);
+    if (!S.slides.length) {
+      mount.innerHTML = emptyStateHTML();
+      renderStrip();
+      renderQuick();
+      fitCanvas();
+      return;
+    }
+    S.idx = clamp(S.idx, 0, S.slides.length - 1);
     mount.innerHTML = Render.buildSlideHTML(S.slides[S.idx], brand, S.idx, S.slides.length);
     attachDrag();
     renderStrip();
+    renderQuick();
     fitCanvas();
   }
 
@@ -175,17 +196,52 @@
     persistSoon();
   }
 
+  /* ------------------------------------------------------------------
+     캔버스 퀵 에디터 (사진 교체 + 글 수정)
+     ------------------------------------------------------------------ */
+  function renderQuick() {
+    const box = $('qe-photos');
+    if (!box) return;
+    const s = S.slides[S.idx];
+    const cur = s ? s.image_url : '';
+    let html = '<label class="ph add" title="내 사진 추가">+<input id="file-quick-strip" type="file" accept="image/*" multiple hidden /></label>';
+    if (!S.pool.length) {
+      html += '<div class="empty-qe">포스팅에서 긁어온 사진이 여기에 뜨고,<br/>사진을 누르면 이 장 배경으로 바로 바뀝니다.</div>';
+    } else {
+      html += S.pool.map((src, i) => '<button class="ph' + (cur === src ? ' sel' : '') + '" data-qi="' + i + '" title="이 사진을 이 장 배경으로"><img src="' + src + '" alt="사진 ' + (i + 1) + '"/></button>').join('');
+      html += '<button class="ph none' + (cur ? '' : ' sel') + '" data-qi="none" title="사진 없이 단색 배경"><span>사진<br/>없음</span></button>';
+    }
+    box.innerHTML = html;
+
+    $('qe-page').textContent = S.slides.length
+      ? String(S.idx + 1).padStart(2, '0') + ' / ' + String(S.slides.length).padStart(2, '0')
+      : '—';
+    const tEl = $('qe-title');
+    const bEl = $('qe-body');
+    if (document.activeElement !== tEl) tEl.value = s ? (s.title || '') : '';
+    if (document.activeElement !== bEl) bEl.value = s ? (s.body || '') : '';
+    tEl.disabled = !s;
+    bEl.disabled = !s;
+  }
+
+  function setQuickTab(name) {
+    document.querySelectorAll('[data-qe]').forEach(b => b.classList.toggle('on', b.dataset.qe === name));
+    $('qe-pane-photo').classList.toggle('hidden', name !== 'photo');
+    $('qe-pane-text').classList.toggle('hidden', name !== 'text');
+  }
+
   function syncInspector() {
     const s = S.slides[S.idx];
-    if (!s) return;
+    if (!s) { $('inspector-page-badge').textContent = '—'; return; }
     const d = Engine.ensureSlideDesign(s, activeBrand());
 
     $('inspector-page-badge').textContent = String(S.idx + 1).padStart(2, '0') + ' / ' + String(S.slides.length).padStart(2, '0');
-    $('ed-badge').value = s.badge || '';
+    $('ed-badge') && ($('ed-badge').value = s.badge || '');
     $('ed-stat').value = s.highlight_stat || '';
-    $('ed-footer-right').value = d.footer_right_text == null ? '' : d.footer_right_text;
-    $('ed-title').value = s.title || '';
-    $('ed-body').value = s.body || '';
+    const frEl = $('ed-footer-right');
+    if (frEl) frEl.value = d.footer_right_text == null ? '' : d.footer_right_text;
+    $('ed-title') && (document.activeElement !== $('ed-title') && ($('ed-title').value = s.title || ''));
+    $('ed-body') && (document.activeElement !== $('ed-body') && ($('ed-body').value = s.body || ''));
 
     $('ed-overlay').value = s.overlay_opacity == null ? 0.72 : s.overlay_opacity;
     $('val-overlay').textContent = Math.round((s.overlay_opacity == null ? 0.72 : s.overlay_opacity) * 100);
@@ -342,13 +398,17 @@
     S.brandId = id;
     const brand = activeBrand();
     const saved = S.bank[id];
-    S.slides = saved ? saved.slides : Engine.buildDefaultSampleSlides(brand);
+    if (saved) {
+      S.slides = saved.slides;
+      S.idx = saved.idx;
+    }
+    /* 저장된 작업이 없으면 지금 카드를 새 브랜드 디자인으로 다시 그린다 (샘플 카드로 되돌리지 않음) */
     S.slides.forEach(sl => Engine.ensureSlideDesign(sl, brand));
-    S.idx = saved ? saved.idx : 0;
     $('slide-count-input').value = brand.default_slides || 7;
     updateBrandChip();
     syncInspector();
     render();
+    renderPool();
     persistSoon();
   }
 
@@ -408,8 +468,9 @@
         toast(e.message || '사진을 추가하지 못했습니다.');
       }
     }
-    if (S.pool.length > 14) S.pool = S.pool.slice(0, 14);
+    if (S.pool.length > 18) S.pool = S.pool.slice(0, 18);
     renderPool();
+    renderQuick();
     if (last && applyToSlide) applyPhotoToCurrentSlide(last);
     persistSoon();
   }
@@ -462,10 +523,26 @@
     S.busy = on;
     const btn = $('btn-generate');
     btn.disabled = on;
-    btn.textContent = on ? (label || '작업 중…') : '추출 및 자동 제작';
+    btn.textContent = on ? (label || '작업 중…') : '카드뉴스 만들기';
+    const qb = $('btn-quick-generate');
+    if (qb) { qb.disabled = on; qb.textContent = on ? '작업 중…' : '생성'; }
   }
 
-  async function generate(kind) {
+  function readUrl(via) {
+    const a = $('blog-url-input');
+    const b = $('quick-url-input');
+    const v1 = a ? a.value.trim() : '';
+    const v2 = b ? b.value.trim() : '';
+    return via === 'quick' ? (v2 || v1) : (v1 || v2);
+  }
+
+  function writeUrl(url) {
+    if (!url) return;
+    if ($('blog-url-input')) $('blog-url-input').value = url;
+    if ($('quick-url-input')) $('quick-url-input').value = url;
+  }
+
+  async function generate(kind, via) {
     if (S.busy) return;
     const brand = activeBrand();
     const count = clamp(parseInt($('slide-count-input').value, 10) || brand.default_slides || 7, 5, 10);
@@ -473,8 +550,15 @@
 
     try {
       if (kind === 'url') {
-        const url = $('blog-url-input').value.trim();
-        if (!url) { toast('블로그 주소를 입력해 주세요.'); $('blog-url-input').focus(); return; }
+        const url = readUrl(via);
+        if (!url) {
+          toast('블로그 주소를 입력해 주세요.');
+          if (via === 'quick') $('quick-url-input').focus();
+          else if (isMobile()) { setPanel('source'); setTimeout(() => $('blog-url-input').focus(), 140); }
+          else $('blog-url-input').focus();
+          return;
+        }
+        writeUrl(url);
         setBusy(true, '추출 중…');
         setEngineBadge('본문 불러오는 중…');
         scraped = await Scrape.scrapeFromUrl(url, msg => setEngineBadge(msg));
@@ -503,7 +587,7 @@
       (scraped.images || []).slice().reverse().forEach(src => {
         if (src && S.pool.indexOf(src) === -1) S.pool.unshift(src);
       });
-      if (S.pool.length > 14) S.pool = S.pool.slice(0, 14);
+      if (S.pool.length > 18) S.pool = S.pool.slice(0, 18);
 
       setEngineBadge(res.source, res.engine === 'gemini' ? 'live' : 'local');
       syncInspector();
@@ -1018,8 +1102,6 @@
     Store.saveBrands(S.brands);
     if (S.brandId === S.formBrandId) {
       S.brandId = S.brands[0].id;
-      S.slides = Engine.buildDefaultSampleSlides(activeBrand());
-      S.slides.forEach(sl => Engine.ensureSlideDesign(sl, activeBrand()));
       S.idx = 0;
     }
     refreshBrandSelect();
@@ -1113,20 +1195,26 @@
   /* ------------------------------------------------------------------
      초기화
      ------------------------------------------------------------------ */
+  /* 이전 버전이 남긴 기본 샘플 2장은 '빈 화면'으로 본다 */
+  function isOldSampleSession(slides) {
+    return Array.isArray(slides) && slides.length <= 2
+      && slides.some(sl => /오른쪽 편집기에서 모든 요소를/.test(sl.title || ''));
+  }
+
   function init() {
     S.brands = Store.brands();
     buildPresetOptions();
     S.brandId = S.brands[0] ? S.brands[0].id : null;
 
     const sess = Store.session();
-    if (sess) {
+    const usable = sess && !isOldSampleSession(sess.slides);
+    if (usable) {
       S.brandId = sess.brandId && S.brands.some(b => b.id === sess.brandId) ? sess.brandId : S.brands[0].id;
       S.slides = sess.slides;
       S.idx = clamp(sess.idx || 0, 0, sess.slides.length - 1);
       S.pool = Array.isArray(sess.pool) ? sess.pool : [];
-    }
-    if (!S.slides || !S.slides.length) {
-      S.slides = Engine.buildDefaultSampleSlides(activeBrand());
+    } else {
+      S.slides = [];
       S.idx = 0;
     }
     S.slides.forEach(sl => Engine.ensureSlideDesign(sl, activeBrand()));
@@ -1141,7 +1229,7 @@
     renderTemplates();
     setPanel(document.body.dataset.panel || 'canvas');
     requestAnimationFrame(fitCanvas);
-    if (sess) setEngineBadge('이어서 작업 중', 'local');
+    if (usable) setEngineBadge('이어서 작업 중', 'local');
   }
 
   /* ------------------------------------------------------------------
@@ -1164,12 +1252,54 @@
 
     $('btn-generate').addEventListener('click', () => {
       const mode = document.querySelector('#src-mode button.on');
-      generate(mode ? mode.dataset.src : 'url');
+      generate(mode ? mode.dataset.src : 'url', 'source');
     });
     $('btn-sample').addEventListener('click', () => generate('sample'));
-    $('blog-url-input').addEventListener('keydown', e => { if (e.key === 'Enter') generate('url'); });
+    $('blog-url-input').addEventListener('keydown', e => { if (e.key === 'Enter') generate('url', 'source'); });
+
+    /* 캔버스 상단 링크 바 — 첫 화면에서 바로 생성 */
+    $('btn-quick-generate').addEventListener('click', () => generate('url', 'quick'));
+    $('quick-url-input').addEventListener('keydown', e => { if (e.key === 'Enter') generate('url', 'quick'); });
+
+    /* 캔버스 퀵 에디터 (사진 교체 · 글 수정) */
+    document.querySelectorAll('[data-qe]').forEach(b => {
+      b.addEventListener('click', () => setQuickTab(b.dataset.qe));
+    });
+    $('qe-title').addEventListener('input', e => updateSlideField('title', e.target.value));
+    $('qe-body').addEventListener('input', e => updateSlideField('body', e.target.value));
+    $('qe-photos').addEventListener('click', e => {
+      const btn = e.target.closest('.ph');
+      if (!btn || btn.classList.contains('add')) return;
+      const qi = btn.dataset.qi;
+      if (qi === 'none') {
+        const s = S.slides[S.idx];
+        if (!s) return;
+        s.image_url = '';
+        s.bg_mode = 'solid';
+        syncInspector();
+        render();
+        renderPool();
+        persistSoon();
+        return;
+      }
+      applyPhotoToCurrentSlide(S.pool[Number(qi)]);
+    });
+    $('qe-photos').addEventListener('change', e => {
+      if (e.target && e.target.id === 'file-quick-strip' && e.target.files) {
+        addPhotoFiles(e.target.files, true);
+      }
+    });
+
+    /* 빈 캔버스 안내 버튼 */
+    $('canvas-mount').addEventListener('click', e => {
+      const btn = e.target.closest('[data-empty-action]');
+      if (!btn) return;
+      if (btn.dataset.emptyAction === 'url') { $('quick-url-input').focus(); toast('위 칸에 블로그 주소를 붙여넣고 [생성]을 누르세요.'); }
+      else generate('sample');
+    });
 
     $('btn-apply-all').addEventListener('click', () => {
+      if (!S.slides.length) { toast('먼저 카드뉴스를 만들어 주세요.'); return; }
       const base = Engine.ensureSlideDesign(S.slides[S.idx], activeBrand());
       const baseSlide = S.slides[S.idx];
       S.slides.forEach((sl, i) => {
@@ -1204,9 +1334,7 @@
     });
 
     // 인스펙터
-    $('ed-badge').addEventListener('input', e => updateSlideField('badge', e.target.value));
     $('ed-stat').addEventListener('input', e => updateSlideField('highlight_stat', e.target.value));
-    $('ed-footer-right').addEventListener('input', e => updateDesign('footer_right_text', e.target.value));
     $('ed-title').addEventListener('input', e => updateSlideField('title', e.target.value));
     $('ed-body').addEventListener('input', e => updateSlideField('body', e.target.value));
     $('ed-overlay').addEventListener('input', e => updateSlideField('overlay_opacity', parseFloat(e.target.value)));

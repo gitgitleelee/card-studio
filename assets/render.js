@@ -1,5 +1,7 @@
 /* =====================================================================
    render.js — 6종 에디토리얼 프리셋 렌더러 (432 x 540)
+   · 카드에는 제목 · 본문 · 워터마크만 남긴다.
+     (상단 브랜드 배지 / 상단 페이지 번호 / 하단 안내 문구는 렌더하지 않음)
    ===================================================================== */
 window.CS = window.CS || {};
 
@@ -32,33 +34,24 @@ window.CS = window.CS || {};
     return align === 'center' ? 'center' : (align === 'right' ? 'right' : '');
   }
 
+  function watermarkHTML(brand, d, align) {
+    const wm = brand.watermark_text || ('@' + String(brand.eng_name || brand.name || '').toLowerCase().replace(/\s+/g, '_'));
+    if (!wm) return '';
+    return '<div class="sl-footer ' + alignClass(align) + '" style="color:' + hex6(d.body_color) + 'CC;">'
+      + '<span>' + esc(wm) + '</span></div>';
+  }
+
   function buildSlideHTML(slide, brand, index, total) {
     const d = E.ensureSlideDesign(slide, brand);
     const preset = brand.preset_style || 'TRAVEL_EDITORIAL';
-    const pageNum = String(index + 1).padStart(2, '0') + '  /  ' + String(total).padStart(2, '0');
     const img = slide.image_url || '';
     const hasPhoto = Boolean(img) && slide.bg_mode !== 'solid';
     const isFullPhoto = hasPhoto && slide.bg_mode === 'photo_full';
     const dragStyle = 'transform: translate(' + (slide.pos_x || 0) + 'px, ' + (slide.pos_y || 0) + 'px); text-align: ' + (d.text_align || 'left') + ';';
-    const badgeLabel = (slide.badge != null && slide.badge !== '') ? slide.badge : (index === 0 ? brand.name : 'POINT 0' + index);
-    const wmHandle = brand.watermark_text || ('@' + String(brand.eng_name || brand.name || '').toLowerCase().replace(/\s+/g, '_'));
     const title = nl2br(slide.title || '');
     const body = slide.body ? nl2br(slide.body) : '';
 
-    const badgeHTML = (d.badge_style === 'pill')
-      ? '<span class="sl-badge-pill" style="background:' + d.accent_color + '; color:#FFFFFF;">' + esc(badgeLabel) + '</span>'
-      : (d.badge_style === 'plain'
-        ? '<span class="sl-badge-plain" style="color:' + d.title_color + ';">' + esc(badgeLabel) + '</span>'
-        : '<span></span>');
-
-    const pageHTML = d.show_page_num
-      ? '<span class="sl-page" style="color:' + d.title_color + ';">' + pageNum + '</span>'
-      : '<span></span>';
-
-    const footerHTML = d.show_footer
-      ? '<div class="sl-footer" style="color:' + hex6(d.body_color) + 'CC;">'
-        + '<span>' + esc(wmHandle) + '</span><span>' + esc(d.footer_right_text || '') + '</span></div>'
-      : '';
+    const footerHTML = d.show_footer ? watermarkHTML(brand, d, d.text_align) : '';
 
     const accentHTML = d.show_accent_bar
       ? '<div class="sl-accent ' + alignClass(d.text_align) + '" style="background:' + d.accent_color + ';"></div>'
@@ -74,6 +67,7 @@ window.CS = window.CS || {};
     const photoFull = isFullPhoto
       ? '<img class="sl-photo" src="' + esc(img) + '" crossorigin="anonymous" alt=""/>' + shade
       : '';
+    const photoClass = isFullPhoto ? ' sl--photo' : '';
 
     const titleHTML = '<h2 class="sl-title" style="' + titleStyle + '">' + title + '</h2>';
     const bodyHTML = body ? '<p class="sl-body" style="' + bodyStyle + '">' + body + '</p>' : '';
@@ -83,9 +77,8 @@ window.CS = window.CS || {};
       const split = (hasPhoto && !isFullPhoto)
         ? '<div class="sl-split"><img src="' + esc(img) + '" crossorigin="anonymous" alt=""/></div>'
         : '';
-      return '<div class="sl sl--travel" style="' + rootStyle + ' padding:' + (d.padding || 36) + 'px;">'
+      return '<div class="sl sl--travel' + photoClass + '" style="' + rootStyle + ' padding:' + (d.padding || 36) + 'px;">'
         + photoFull
-        + '<div class="sl-head">' + badgeHTML + pageHTML + '</div>'
         + split
         + '<div class="sl-content sl-drag draggable-block" style="' + dragStyle + '">'
         + accentHTML
@@ -104,7 +97,6 @@ window.CS = window.CS || {};
         ? '<div class="sl-photo-block" style="border-color:' + hex6(d.title_color) + '18;"><img src="' + esc(img) + '" crossorigin="anonymous" alt=""/></div>'
         : '';
       return '<div class="sl sl--finance tex-grid" style="' + rootStyle + ' padding:' + (d.padding || 36) + 'px; border-top:7px solid ' + d.accent_color + ';">'
-        + '<div class="sl-head">' + badgeHTML + pageHTML + '</div>'
         + '<div class="sl-content sl-stack sl-drag draggable-block" style="' + dragStyle + '">'
         + stat + titleHTML + photo + bodyHTML
         + '</div>'
@@ -120,7 +112,6 @@ window.CS = window.CS || {};
       const pad = Math.max(18, (d.padding || 36) - 10);
       return '<div class="sl sl--eastern tex-hanji" style="' + rootStyle + '">'
         + '<div class="sl-frame" style="border-color:' + hex6(d.title_color) + '30; padding:' + pad + 'px;">'
-        + '<div class="sl-head">' + badgeHTML + pageHTML + '</div>'
         + '<div class="sl-content sl-stack sl-drag draggable-block" style="' + dragStyle + '">'
         + titleHTML + accentHTML + photo + bodyHTML
         + '</div>'
@@ -134,7 +125,6 @@ window.CS = window.CS || {};
         ? '<div class="sl-arch" style="border-color:' + d.accent_color + ';"><img src="' + esc(img) + '" crossorigin="anonymous" alt=""/></div>'
         : '<div class="sl-star" style="color:' + d.accent_color + ';">✦</div>';
       return '<div class="sl sl--tarot" style="' + rootStyle + ' padding:' + (d.padding || 36) + 'px;">'
-        + '<div class="sl-head">' + badgeHTML + pageHTML + '</div>'
         + '<div class="sl-content sl-stack sl-drag draggable-block" style="' + dragStyle + '">'
         + arch + titleHTML + bodyHTML
         + '</div>'
@@ -148,7 +138,6 @@ window.CS = window.CS || {};
         ? '<div class="sl-photo-block"><img src="' + esc(img) + '" crossorigin="anonymous" alt=""/></div>'
         : accentHTML;
       return '<div class="sl sl--rel" style="' + rootStyle + ' padding:' + (d.padding || 36) + 'px;">'
-        + '<div class="sl-head">' + badgeHTML + pageHTML + '</div>'
         + '<div class="sl-content sl-stack sl-drag draggable-block" style="' + dragStyle + '">'
         + '<div class="sl-quote" style="color:' + d.accent_color + ';">“</div>'
         + titleHTML + middle + bodyHTML
@@ -162,7 +151,6 @@ window.CS = window.CS || {};
       ? '<div class="sl-photo-block"><img src="' + esc(img) + '" crossorigin="anonymous" alt=""/></div>'
       : '';
     return '<div class="sl sl--ent" style="' + rootStyle + ' padding:' + (d.padding || 36) + 'px; border-left:8px solid ' + d.accent_color + ';">'
-      + '<div class="sl-head">' + badgeHTML + pageHTML + '</div>'
       + '<div class="sl-content sl-stack sl-drag draggable-block" style="' + dragStyle + '">'
       + titleHTML + photo + bodyHTML
       + '</div>'
