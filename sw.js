@@ -1,5 +1,5 @@
 /* 카드스튜디오 서비스 워커 — 네트워크 우선(캐시 무시), 실패 시 캐시 (앱 셸만) */
-const CACHE = 'cardstudio-v4';
+const CACHE = 'cardstudio-v5';
 const ASSETS = [
   './',
   './index.html',
