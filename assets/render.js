@@ -34,6 +34,24 @@ window.CS = window.CS || {};
     return align === 'center' ? 'center' : (align === 'right' ? 'right' : '');
   }
 
+  /* 본문 분량에 맞춘 글자 크기·줄간격 (432×540 카드에서 5~6줄을 넘기지 않게) */
+  function bodyTypography(text, hasPhotoBlock) {
+    const t = String(text || '');
+    const len = t.replace(/\s+/g, ' ').length;
+    const rows = t.split('\n').length;
+    let size = 14;
+    if (len <= 80) size = 15;
+    else if (len <= 105) size = 14.5;
+    else if (len <= 130) size = 14;
+    else if (len <= 158) size = 13;
+    else size = 12;
+    if (rows >= 4 && size > 12.5) size -= 0.5;
+    if (hasPhotoBlock) size -= 0.5;
+    size = Math.max(11.5, size);
+    const lh = size >= 14.5 ? 1.64 : (size >= 13.5 ? 1.6 : (size >= 12.5 ? 1.56 : 1.52));
+    return { size: size, lh: lh };
+  }
+
   function watermarkHTML(brand, d, align) {
     const wm = brand.watermark_text || ('@' + String(brand.eng_name || brand.name || '').toLowerCase().replace(/\s+/g, '_'));
     if (!wm) return '';
@@ -47,6 +65,9 @@ window.CS = window.CS || {};
     const img = slide.image_url || '';
     const hasPhoto = Boolean(img) && slide.bg_mode !== 'solid';
     const isFullPhoto = hasPhoto && slide.bg_mode === 'photo_full';
+    const hasPhotoBlock = hasPhoto && !isFullPhoto && preset !== 'TRAVEL_EDITORIAL';
+    const typo = bodyTypography(slide.body, hasPhotoBlock);
+    const bodyPx = Math.min(slide.body_size || 14, typo.size);
     const dragStyle = 'transform: translate(' + (slide.pos_x || 0) + 'px, ' + (slide.pos_y || 0) + 'px); text-align: ' + (d.text_align || 'left') + ';';
     const title = nl2br(slide.title || '');
     const body = slide.body ? nl2br(slide.body) : '';
@@ -59,7 +80,7 @@ window.CS = window.CS || {};
 
     const rootStyle = 'background-color:' + d.bg_color + '; color:' + d.title_color + '; font-family:' + d.body_font + ';';
     const titleStyle = 'font-family:' + d.title_font + '; font-size:' + (slide.title_size || 27) + 'px; color:' + d.title_color + ';';
-    const bodyStyle = 'font-size:' + (slide.body_size || 14) + 'px; color:' + d.body_color + ';';
+    const bodyStyle = 'font-size:' + bodyPx + 'px; line-height:' + typo.lh + '; color:' + d.body_color + ';';
     const gradAlpha = Math.max(0.45, slide.overlay_opacity == null ? 0.72 : slide.overlay_opacity);
     const shade = '<div class="sl-shade" style="background:linear-gradient(180deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.05) 40%, rgba(15,23,42,'
       + gradAlpha + ') 68%, rgba(10,15,28,0.93) 100%);"></div>';
@@ -158,5 +179,5 @@ window.CS = window.CS || {};
       + '</div>';
   }
 
-  CS.Render = { buildSlideHTML, esc, hex6 };
+  CS.Render = { buildSlideHTML, esc, hex6, bodyTypography };
 })(window.CS);

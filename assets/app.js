@@ -132,6 +132,27 @@
     $('canvas-fit').style.height = Math.round(540 * s) + 'px';
   }
 
+  /* 카드 밖으로 글이 넘치면 본문(그다음 제목) 글자를 줄여서 레이아웃을 지킨다 */
+  function fitCardText() {
+    const sl = document.querySelector('#canvas-mount .sl');
+    if (!sl) return;
+    const body = sl.querySelector('.sl-body');
+    const title = sl.querySelector('.sl-title');
+    const overflow = () => sl.scrollHeight > sl.clientHeight + 1;
+    let guard = 0;
+    while (overflow() && body && guard++ < 14) {
+      const cur = parseFloat(getComputedStyle(body).fontSize) || 14;
+      if (cur <= 11) break;
+      body.style.fontSize = (cur - 0.5) + 'px';
+    }
+    guard = 0;
+    while (overflow() && title && guard++ < 8) {
+      const cur = parseFloat(getComputedStyle(title).fontSize) || 27;
+      if (cur <= 20) break;
+      title.style.fontSize = (cur - 1) + 'px';
+    }
+  }
+
   /* ------------------------------------------------------------------
      렌더
      ------------------------------------------------------------------ */
@@ -162,6 +183,7 @@
     S.idx = clamp(S.idx, 0, S.slides.length - 1);
     mount.innerHTML = Render.buildSlideHTML(S.slides[S.idx], brand, S.idx, S.slides.length);
     attachDrag();
+    fitCardText();
     renderStrip();
     renderQuick();
     fitCanvas();

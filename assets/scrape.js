@@ -14,13 +14,49 @@ window.CS = window.CS || {};
   ];
 
   const JUNK_LINE = [
-    '이 블로그에서 검색', '블로그 검색', '공감 ', '칭찬 ', '댓글', '구독', 'URL 복사', '신고하기',
-    '이웃추가', '이웃 ', '로그인', '카테고리 이동', '본문 폰트 크기', '본문 바로가기', '메뉴 바로가기',
-    'AI 활용 표시', 'AI 기술을 활용', '게시물 작성자가', '콘텐츠의 이미지, 영상', '자세히 보기',
-    '블로그 주제', '나중에 할게요', '뒤로가기 버튼', '레이어 닫기', '블로그 시작하기',
-    '프로필 사진 변경', '내정보 보기', '즐겨찾기 설정', '서비스 더보기', '전체 알림', '블로그 홈',
-    '블로그 주소 변경', '아이디로 블로그', '기본정보를 입력', '프로필 이미지 설정', '사진 업로드',
+    '이 블로그에서 검색', '블로그 검색', '카테고리 이동', '본문 폰트 크기', '본문 바로가기', '메뉴 바로가기',
+    'AI 활용 표시', 'AI 기술을 활용', '게시물 작성자가', '자세히 보기', '블로그 주제',
+    '나중에 할게요', '뒤로가기 버튼', '레이어 닫기', '블로그 시작하기', '프로필 사진 변경',
+    '내정보 보기', '즐겨찾기 설정', '서비스 더보기', '전체 알림', '블로그 홈', '블로그 주소 변경',
+    '아이디로 블로그', '기본정보를 입력', '프로필 이미지 설정', '사진 업로드',
   ];
+
+  /* 본문이 아닌 줄(메뉴·저작자·구독·공감·해시태그·URL·날짜 등)을 걸러내는 규칙 */
+  const NOISE_RE = [
+    /(이웃추가|이웃 신청|서로이웃|서이추|맞구독|구독하기|구독과 좋아요|좋아요와 댓글|공감 눌러|댓글 남겨|댓글 달아|스크랩|즐겨찾기)/,
+    /(URL 복사|주소 복사|링크 복사|본문 바로가기|메뉴 바로가기|카테고리 이동|전체보기|목록보기|인쇄하기)/,
+    /(무단 전재|재배포 금지|저작권자|Copyright|All rights reserved)/i,
+    /(AI 활용 표시|AI 기술을 활용|게시물 작성자가 이 콘텐츠)/,
+    /(블로그 홈|프로필 사진|내정보 보기|블로그 주소|블로그 시작하기|블로그 앱|앱으로 보기|네이버 앱으로)/,
+    /^(안녕하세요|안녕하십니까|반갑습니다|오늘도 방문|다녀왔습니다)/,
+    /(포스팅을 마치|포스팅을 마무리|글을 마치|이만 마치|이상 포스팅|다음 포스팅|포스팅을 시작)/,
+    /(참고하세요|참고하시면|도움이 되셨|도움이 되었|도움 되셨|유용하게 보셨|읽어주셔서|봐주셔서)/,
+    /^(이미지|사진|Image|IMG)\s*\d*$/i,
+    /^(자세히 보기|더보기|닫기|취소|확인|적용|공유|저장|신고|삭제|수정)$/,
+    /^[\d\s.,\-/년월일:()]+$/,
+    /^[#＃]/, /^https?:\/\//,
+    /(blog\.naver\.com\/(PostView|PostList|prologue|MyBlog))/,
+    /^(공지|이벤트|광고|협찬|제공)\s*[:：]?$/,
+    /^(스픽|쿠팡|토스)\s*(파트너스|제휴)/,
+  ];
+
+  function isJunkLine(t) {
+    const s = String(t || '').trim();
+    if (!s) return true;
+    if (s.length < 14) return true;
+    for (let k = 0; k < JUNK_LINE.length; k++) {
+      if (s.indexOf(JUNK_LINE[k]) !== -1) return true;
+    }
+    for (let k = 0; k < NOISE_RE.length; k++) {
+      if (NOISE_RE[k].test(s)) return true;
+    }
+    if (/(#[^\s#]{1,24}){2,}/.test(s)) return true;                 /* 해시태그 나열 */
+    if (/^\d{4}\s*[.\-/년]\s*\d{1,2}\s*[.\-/월]\s*\d{1,2}/.test(s)) return true;  /* 날짜 줄 */
+    const hangul = (s.match(/[가-힣]/g) || []).length;
+    if (hangul / s.length < 0.35) return true;                      /* 기호·영문 잔여물 */
+    if (/^[·ㅡ\-–—\s.,!?ㅋㅎㅠㅜ~]+$/.test(s)) return true;
+    return false;
+  }
 
   const JUNK_IMG = [
     'ssl.pstatic.net', 'storep-phinf', 'blogimgs', 'blogpfthumb', 'static.naver', 'profile',
@@ -71,7 +107,9 @@ window.CS = window.CS || {};
   /* ---------------- Markdown 파싱 ---------------- */
   function cleanLine(line) {
     let t = line;
+    t = t.replace(/[\u200b\u200c\u200d\ufeff\u00a0]/g, ' ');
     t = t.replace(/^\s*>\s?/, '');
+    t = t.replace(/^\s*(?:[-*•·]\s+)/, '');
     t = t.replace(/\*\*/g, '');
     t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
     t = t.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
@@ -103,21 +141,14 @@ window.CS = window.CS || {};
       if (!raw || !raw.trim()) continue;
       const t = cleanLine(raw);
       if (!t) continue;
-      if (t.length < 14) continue;
       if (/^#+\s/.test(raw.trim())) continue;
       if (/^\|/.test(raw.trim())) continue;
-      if (/^\*/.test(raw.trim()) || /^-\s/.test(raw.trim())) continue;
-      if (/^\[/.test(t)) continue;
+      /* 표에서 뽑힌 셀 뭉치(굵은 글씨 3개 이상)는 문장으로 읽히지 않는다 */
+      if ((raw.match(/\*\*/g) || []).length >= 4) continue;
       if (/^(확인|취소|적용|닫기|더보기|신고|공유하기)$/.test(t)) continue;
-      let junk = false;
-      for (let k = 0; k < JUNK_LINE.length; k++) {
-        if (t.indexOf(JUNK_LINE[k]) !== -1) { junk = true; break; }
-      }
-      if (junk) continue;
-      if (/blog\.naver\.com\/(PostView|PostList|prologue|MyBlog)/.test(t)) continue;
-      if (/^https?:\/\//.test(t)) continue;
+      if (isJunkLine(t)) continue;
       if (out.paragraphs.indexOf(t) === -1) out.paragraphs.push(t);
-      if (out.paragraphs.length >= 60) break;
+      if (out.paragraphs.length >= 80) break;
     }
 
     if (!out.title && out.paragraphs.length) out.title = out.paragraphs[0].slice(0, 40);
@@ -148,8 +179,9 @@ window.CS = window.CS || {};
       if (!scope) return out;
       const nodes = scope.querySelectorAll('.se-text-paragraph, p, h2, h3, blockquote');
       nodes.forEach(n => {
-        const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
-        if (t.length >= 14 && out.paragraphs.indexOf(t) === -1) out.paragraphs.push(t);
+        const t = cleanLine((n.textContent || '').replace(/\s+/g, ' ').trim());
+        if (isJunkLine(t)) return;
+        if (out.paragraphs.indexOf(t) === -1) out.paragraphs.push(t);
       });
       scope.querySelectorAll('img').forEach(img => {
         pushImage(out.images, img.getAttribute('data-lazy-src') || img.getAttribute('data-src') || img.getAttribute('src') || '');
@@ -295,5 +327,5 @@ window.CS = window.CS || {};
     };
   }
 
-  CS.Scrape = { scrapeFromUrl, parsePlainText, normalizeUrl, parseMarkdown, imageToDataURL };
+  CS.Scrape = { scrapeFromUrl, parsePlainText, normalizeUrl, parseMarkdown, imageToDataURL, isJunkLine };
 })(window.CS);
