@@ -258,20 +258,25 @@ window.CS = window.CS || {};
 
         function pick() {
           if (cursor >= candidates.length) return Promise.resolve();
-          const url = candidates[cursor++];
-          return imageToDataURL(url, 1200)
-            .then(dataUrl => { converted.push(dataUrl); })
+          const slot = cursor++;
+          const url = candidates[slot];
+          return imageToDataURL(url, 1100)
+            .then(dataUrl => { converted.push({ i: slot, dataUrl: dataUrl }); })
             .catch(() => { /* 작은 이미지·차단된 이미지는 버림 */ })
             .then(pick);
         }
         for (let i = 0; i < Math.min(3, candidates.length); i++) workers.push(pick());
 
-        return Promise.all(workers).then(() => ({
-          title: parsed.title || '제목 없는 게시물',
-          paragraphs: parsed.paragraphs,
-          images: converted,
-          source: 'r.jina.ai 리더',
-        }));
+        return Promise.all(workers).then(() => {
+          /* 동시 변환은 끝나는 순서가 매번 달라진다 → 본문 등장 순서로 되돌려 표지 사진을 일정하게 */
+          converted.sort((a, b) => a.i - b.i);
+          return {
+            title: parsed.title || '제목 없는 게시물',
+            paragraphs: parsed.paragraphs,
+            images: converted.map(c => c.dataUrl),
+            source: 'r.jina.ai 리더',
+          };
+        });
       });
   }
 
