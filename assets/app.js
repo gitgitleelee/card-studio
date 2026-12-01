@@ -525,7 +525,7 @@
     btn.disabled = on;
     btn.textContent = on ? (label || '작업 중…') : '카드뉴스 만들기';
     const qb = $('btn-quick-generate');
-    if (qb) { qb.disabled = on; qb.textContent = on ? '작업 중…' : '생성'; }
+    if (qb) { qb.disabled = on; qb.textContent = on ? '만드는 중…' : '카드뉴스 만들기'; }
   }
 
   function readUrl(via) {
