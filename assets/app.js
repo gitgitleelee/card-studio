@@ -1053,6 +1053,7 @@
         if (wipe) wipe.addEventListener('click', async () => {
           const ok = await confirmDialog('전체 데이터 초기화', '브랜드·템플릿·작업 내용이 모두 삭제됩니다. 되돌릴 수 없습니다.', '초기화', true);
           if (!ok) return;
+          S.wiped = true;               // beforeunload 저장이 초기화를 덮어쓰지 않도록
           Store.wipe();
           location.reload();
         });
@@ -1095,7 +1096,7 @@
   }
 
   function persist() {
-    if (!S.slides.length) return;
+    if (S.wiped || !S.slides.length) return;
     const r = Store.saveSession({
       brandId: S.brandId,
       slides: S.slides,
